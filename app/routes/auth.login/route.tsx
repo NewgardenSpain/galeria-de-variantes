@@ -3,14 +3,13 @@ import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData } from "react-router";
 
-import { login } from "../../shopify.server";
+import { login, resolveApiKey } from "../../shopify.server";
 import { loginErrorMessage } from "./error.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const errors = loginErrorMessage(await login(request));
 
-  // eslint-disable-next-line no-undef
-  return { errors, apiKey: process.env.SHOPIFY_API_KEY || "" };
+  return { errors, apiKey: resolveApiKey(request) };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {

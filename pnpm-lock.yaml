@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@newgarden/shopify-app':
+        specifier: link:../newgarden-platform/packages/shopify-app
+        version: link:../newgarden-platform/packages/shopify-app
       '@prisma/client':
         specifier: ^6.16.3
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
