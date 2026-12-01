@@ -222,8 +222,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   let admin;
   try {
     ({ admin } = await unauthenticated.admin(shop));
-  } catch (_e) {
-    return json({ ok: false, error: `La app no está instalada en ${shop}` }, 404);
+  } catch (e) {
+    // Puede ser que falte la sesión de la tienda, pero también un fallo de base de datos o de token: se indica la causa.
+    console.error("variant-galleries: no se pudo obtener la sesión", e);
+    const cause = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+    return json({ ok: false, error: `La app no está instalada en ${shop} o no se pudo obtener su sesión (${cause})` }, 404);
   }
 
   const results: { variantId: string; ok: boolean; userErrors: unknown[]; nativeImage?: string }[] =
@@ -332,8 +335,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   let admin;
   try {
     ({ admin } = await unauthenticated.admin(shop));
-  } catch (_e) {
-    return json({ ok: false, error: `La app no está instalada en ${shop}` }, 404);
+  } catch (e) {
+    // Puede ser que falte la sesión de la tienda, pero también un fallo de base de datos o de token: se indica la causa.
+    console.error("variant-galleries: no se pudo obtener la sesión", e);
+    const cause = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+    return json({ ok: false, error: `La app no está instalada en ${shop} o no se pudo obtener su sesión (${cause})` }, 404);
   }
   try {
     const response = await admin.graphql(READ_GALLERIES_QUERY, { variables: { id: productId } });
