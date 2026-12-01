@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
-import type { ActionFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { unauthenticated } from "../shopify.server";
+import { readStoredVideos } from "../gallery-items";
 
 // Endpoint para automatizaciones (n8n). El metafield `$app/gallery` pertenece
 // al namespace reservado de esta app, así que solo el token de esta app puede
@@ -297,4 +298,56 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   return json({ ok, results }, ok ? 200 : 207);
 };
 
-// Sin loader: GET devuelve 404/405 y nunca sirve UI.
+// GET /api/variant-galleries?shop=tienda.myshopify.com&productId=gid://shopify/Product/N
+// Authorization: Bearer <AUTOMATION_API_KEY>
+// Lectura para automatizaciones (p. ej. el hub al copiar un producto a otra tienda):
+// devuelve por variante el SKU, las fotos de la minigalería en orden y los vídeos.
+// Solo lectura; nunca sirve UI.
+const READ_GALLERIES_QUERY = `#graphql
+  query ReadVariantGalleries($id: ID!) {
+    product(id: $id) {
+      variants(first: 250) {
+        nodes {
+          id
+          sku
+          gallery: metafield(namespace: "$app", key: "gallery") { jsonValue }
+          videos: metafield(namespace: "$app", key: "gallery_videos") { jsonValue }
+        }
+      }
+    }
+  }
+`;
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const expectedKey = process.env.AUTOMATION_API_KEY?.trim();
+  if (!expectedKey) return json({ ok: false, error: "AUTOMATION_API_KEY no configurada en este despliegue" }, 503);
+  if (!isAuthorized(request, expectedKey)) return json({ ok: false, error: "Unauthorized" }, 401);
+
+  const url = new URL(request.url);
+  const shop = url.searchParams.get("shop") ?? "";
+  const productId = url.searchParams.get("productId") ?? "";
+  if (!SHOP_DOMAIN.test(shop)) return json({ ok: false, error: "shop inválido" }, 400);
+  if (!PRODUCT_GID.test(productId)) return json({ ok: false, error: "productId inválido" }, 400);
+
+  let admin;
+  try {
+    ({ admin } = await unauthenticated.admin(shop));
+  } catch (_e) {
+    return json({ ok: false, error: `La app no está instalada en ${shop}` }, 404);
+  }
+  try {
+    const response = await admin.graphql(READ_GALLERIES_QUERY, { variables: { id: productId } });
+    const data: { data?: any; errors?: unknown } = await response.json();
+    if (!data.data?.product) return json({ ok: false, error: "Producto no encontrado o sin acceso" }, 404);
+    const variants = (data.data.product.variants.nodes as any[]).map((v) => ({
+      variantId: v.id as string,
+      sku: (v.sku ?? "") as string,
+      mediaIds: Array.isArray(v.gallery?.jsonValue) ? (v.gallery.jsonValue as string[]) : [],
+      videos: readStoredVideos(v.videos?.jsonValue),
+    }));
+    return json({ ok: true, variants });
+  } catch (e) {
+    console.error("variant-galleries: lectura falló", e);
+    return json({ ok: false, error: `No se pudo leer: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}` }, 502);
+  }
+};
