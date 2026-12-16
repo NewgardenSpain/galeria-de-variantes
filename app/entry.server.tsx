@@ -15,6 +15,15 @@ export default async function handleRequest(
   reactRouterContext: EntryContext
 ) {
   addDocumentResponseHeaders(request, responseHeaders);
+  // Shopify exige declarar las fuentes permitidas (frame-ancestors) en todas las
+  // respuestas de documento. La librería solo lo hace si la URL lleva ?shop=, así que
+  // en el resto (/, /auth/login...) añadimos las fuentes genéricas de Shopify.
+  if (!responseHeaders.has("Content-Security-Policy")) {
+    responseHeaders.set(
+      "Content-Security-Policy",
+      "frame-ancestors https://*.myshopify.com https://admin.shopify.com;",
+    );
+  }
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? '')
     ? "onAllReady"
