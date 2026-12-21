@@ -1,0 +1,52 @@
+# App de Shopify de la organización «europa» (ES, FR, IT, DE, B2B, Corporativa y EU).
+# Una app por organización: una tienda solo instala apps de su organización. Las cuatro
+# comparten código, servidor y URL; el servidor distingue la app por el client_id.
+# Todo lo que no sea client_id/name debe ser igual en los cuatro .toml: se generan juntos
+# (ver README, «Configuración por organización»). Publicar: pnpm deploy:europa
+
+client_id = "c377bffdd5f972ad0a2f3d97547af3f5"
+name = "galeria de variantes"
+application_url = "https://cloud-galeria-de-variantes.newgarden.es"
+embedded = true
+
+[network_access]
+# Fuentes permitidas que exige Shopify para apps que ejecutan código en la tienda online
+allowed_sources = ["https://www.youtube-nocookie.com", "https://i.ytimg.com"]
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_products"
+
+[variant.metafields.app.gallery]
+type = "list.file_reference"
+name = "Mini galeria de variante"
+description = "Ordered list of images shown when this variant is selected on the storefront"
+
+  [variant.metafields.app.gallery.access]
+  storefront = "public_read"
+
+[variant.metafields.app.gallery_videos]
+type = "json"
+name = "Videos de la mini galeria"
+description = "YouTube videos shown in this variant's gallery: [{youtubeId, position}], position = gallery images before the video"
+
+  [variant.metafields.app.gallery_videos.access]
+  storefront = "public_read"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+[auth]
+redirect_urls = [ "https://cloud-galeria-de-variantes.newgarden.es/auth/callback" ]
+
+[build]
+# La URL es fija (el VPS): `shopify app dev` no debe reescribirla en la app de producción.
+automatically_update_urls_on_dev = false

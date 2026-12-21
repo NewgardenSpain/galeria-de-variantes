@@ -9,9 +9,8 @@ generator client {
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -32,4 +31,13 @@ model Session {
   emailVerified Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+}
+
+// Organización de Shopify (app) a la que pertenece cada tienda instalada. Hay una app
+// de Shopify por organización (europa, mx, uk, usa) y todas comparten este servidor:
+// con esta tabla la API de automatización sabe qué app usar para una tienda.
+model ShopInstallation {
+  shop      String   @id
+  tenant    String
+  updatedAt DateTime @updatedAt
 }

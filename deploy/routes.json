@@ -1,0 +1,3 @@
+[
+  {"host": "cloud-galeria-de-variantes.newgarden.es", "path": "/", "service": "app", "port": 3000, "auth": "public", "health_path": "/health", "origin_status": [200]}
+]

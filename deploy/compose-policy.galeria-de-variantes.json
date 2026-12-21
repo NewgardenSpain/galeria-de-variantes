@@ -1,0 +1,10 @@
+{
+  "projects": {
+    "galeria-de-variantes": {
+      "routes": [
+        {"host": "cloud-galeria-de-variantes.newgarden.es", "path": "/", "auth": "public"}
+      ],
+      "networks": [], "volumes": [], "binds": []
+    }
+  }
+}
