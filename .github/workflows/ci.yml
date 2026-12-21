@@ -1,0 +1,48 @@
+name: CI
+
+# Comprobaciones en cada push y pull request. Ya no despliega: la app corre en el VPS
+# y se publica con ng-update (ver deploy/README.md).
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Activar pnpm (versión de packageManager)
+        run: corepack enable
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+      - name: Los .toml de las organizaciones solo difieren en client_id y name
+        run: |
+          base=$(sed -E '/^(client_id|name) = /d; /^# /d' shopify.app.europa.toml)
+          for f in shopify.app.mx.toml shopify.app.uk.toml shopify.app.usa.toml; do
+            diff <(echo "$base") <(sed -E '/^(client_id|name) = /d; /^# /d' "$f") || { echo "::error file=$f::difiere de shopify.app.europa.toml"; exit 1; }
+          done
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: La imagen de producción se construye
+        run: docker build -t galeria-de-variantes:ci .

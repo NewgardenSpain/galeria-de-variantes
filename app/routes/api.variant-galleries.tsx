@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- respuestas GraphQL sin tipar: se leen con `?.` y se validan campo a campo */
 import { timingSafeEqual } from "node:crypto";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { unauthenticated } from "../shopify.server";
+import { ShopNotInstalledError, unauthenticated } from "../shopify.server";
 import { readStoredVideos } from "../gallery-items";
 
 // Endpoint para automatizaciones (n8n). El metafield `$app/gallery` pertenece
@@ -173,6 +174,17 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status });
 }
 
+// 404 si la tienda no ha abierto nunca la app (no hay organización ni sesión); 502 si la hay
+// pero falla la base de datos o el token, con la causa para poder diagnosticarlo desde n8n.
+function sessionError(shop: string, e: unknown) {
+  if (e instanceof ShopNotInstalledError) {
+    return json({ ok: false, error: `${e.message}: ábrela una vez desde el admin de la tienda` }, 404);
+  }
+  console.error("variant-galleries: no se pudo obtener la sesión", e);
+  const cause = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+  return json({ ok: false, error: `No se pudo obtener la sesión de ${shop} (${cause})` }, 502);
+}
+
 export const action = async ({ request }: ActionFunctionArgs) => {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
   const expectedKey = process.env.AUTOMATION_API_KEY?.trim();
@@ -223,10 +235,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   try {
     ({ admin } = await unauthenticated.admin(shop));
   } catch (e) {
-    // Puede ser que falte la sesión de la tienda, pero también un fallo de base de datos o de token: se indica la causa.
-    console.error("variant-galleries: no se pudo obtener la sesión", e);
-    const cause = (e instanceof Error ? e.message : String(e)).slice(0, 200);
-    return json({ ok: false, error: `La app no está instalada en ${shop} o no se pudo obtener su sesión (${cause})` }, 404);
+    return sessionError(shop, e);
   }
 
   const results: { variantId: string; ok: boolean; userErrors: unknown[]; nativeImage?: string }[] =
@@ -336,10 +345,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     ({ admin } = await unauthenticated.admin(shop));
   } catch (e) {
-    // Puede ser que falte la sesión de la tienda, pero también un fallo de base de datos o de token: se indica la causa.
-    console.error("variant-galleries: no se pudo obtener la sesión", e);
-    const cause = (e instanceof Error ? e.message : String(e)).slice(0, 200);
-    return json({ ok: false, error: `La app no está instalada en ${shop} o no se pudo obtener su sesión (${cause})` }, 404);
+    return sessionError(shop, e);
   }
   try {
     const response = await admin.graphql(READ_GALLERIES_QUERY, { variables: { id: productId } });

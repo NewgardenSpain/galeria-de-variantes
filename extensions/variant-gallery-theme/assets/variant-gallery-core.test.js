@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // Plain browser IIFE script (no exports) that attaches itself to `window`.
 // Importing it under the jsdom test environment runs that side effect, since

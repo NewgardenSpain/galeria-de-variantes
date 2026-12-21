@@ -17,9 +17,10 @@ module.exports = {
   env: {
     browser: true,
     commonjs: true,
-    es6: true,
+    es2022: true,
   },
-  ignorePatterns: ["!**/.server", "!**/.client"],
+  // shopify.d.ts lo genera Shopify CLI en cada extensión.
+  ignorePatterns: ["!**/.server", "!**/.client", "extensions/*/shopify.d.ts"],
 
   // Base config
   extends: ["eslint:recommended"],
@@ -81,6 +82,7 @@ module.exports = {
       files: [
         ".eslintrc.cjs",
         "vite.config.{js,ts}",
+        "server.mjs",
         ".graphqlrc.{js,ts}",
         "shopify.server.{js,ts}",
         "**/*.server.{js,ts}",

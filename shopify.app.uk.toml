@@ -1,8 +1,12 @@
-# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+# App de Shopify de la organización «uk» (UK).
+# Una app por organización: una tienda solo instala apps de su organización. Las cuatro
+# comparten código, servidor y URL; el servidor distingue la app por el client_id.
+# Todo lo que no sea client_id/name debe ser igual en los cuatro .toml: se generan juntos
+# (ver README, «Configuración por organización»). Publicar: pnpm deploy:uk
 
-client_id = "c377bffdd5f972ad0a2f3d97547af3f5"
-name = "galeria de variantes"
-application_url = "https://galeria-de-variantes.vercel.app"
+client_id = "36c2296dec260eb96af4a7a31ce87d66"
+name = "galeria de variantes uk"
+application_url = "https://cloud-galeria-de-variantes.newgarden.es"
 embedded = true
 
 [network_access]
@@ -11,15 +15,7 @@ allowed_sources = ["https://www.youtube-nocookie.com", "https://i.ytimg.com"]
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions"
-
-[product.metafields.app.demo_info]
-type = "single_line_text_field"
-name = "Demo Source Info"
-description = "Tracks products created by the Shopify app template for development"
-
-  [product.metafields.app.demo_info.access]
-  admin = "merchant_read_write"
+scopes = "write_products"
 
 [variant.metafields.app.gallery]
 type = "list.file_reference"
@@ -37,22 +33,6 @@ description = "YouTube videos shown in this variant's gallery: [{youtubeId, posi
   [variant.metafields.app.gallery_videos.access]
   storefront = "public_read"
 
-[metaobjects.app.example]
-name = "Example"
-description = "An example metaobject definition created by this template"
-
-  [metaobjects.app.example.access]
-  admin = "merchant_read_write"
-
-[metaobjects.app.example.fields.title]
-name = "Title"
-type = "single_line_text_field"
-required = true
-
-[metaobjects.app.example.fields.description]
-name = "Description"
-type = "multi_line_text_field"
-
 [webhooks]
 api_version = "2026-10"
 
@@ -65,7 +45,8 @@ api_version = "2026-10"
   topics = [ "app/scopes_update" ]
 
 [auth]
-redirect_urls = [ "https://galeria-de-variantes.vercel.app/auth/callback" ]
+redirect_urls = [ "https://cloud-galeria-de-variantes.newgarden.es/auth/callback" ]
 
 [build]
-automatically_update_urls_on_dev = true
+# La URL es fija (el VPS): `shopify app dev` no debe reescribirla en la app de producción.
+automatically_update_urls_on_dev = false

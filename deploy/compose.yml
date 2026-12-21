@@ -1,0 +1,85 @@
+# Compose de entrega para `ng-deploy galeria-de-variantes --compose deploy/compose.yml`.
+# La suite añade la red de entrada, las etiquetas de Traefik y la ruta (deploy/routes.json):
+# aquí no van puertos ni etiquetas. Secretos en /etc/newgarden/apps/galeria-de-variantes/
+# (root, 0400), cargados con `ng-config secret set`; ver deploy/README.md.
+name: galeria-de-variantes
+
+services:
+  app:
+    image: newgarden-galeria-de-variantes:2.0.0
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # DATABASE_URL, AUTOMATION_API_KEY y SHOPIFY_<ORG>_API_SECRET (ver deploy/app.env.example).
+    env_file:
+      - path: /etc/newgarden/apps/galeria-de-variantes/app.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      SHOPIFY_APP_URL: https://cloud-galeria-de-variantes.newgarden.es
+      SCOPES: write_products
+      # Una app de Shopify por organización; los client_id no son secretos (están en shopify.app.<org>.toml).
+      SHOPIFY_TENANTS: europa,mx,uk,usa
+      SHOPIFY_EUROPA_API_KEY: c377bffdd5f972ad0a2f3d97547af3f5
+      SHOPIFY_MX_API_KEY: 8ee4ad7d82418f8b4110ae69ad4d4bbe
+      SHOPIFY_UK_API_KEY: 36c2296dec260eb96af4a7a31ce87d66
+      SHOPIFY_USA_API_KEY: d4276c7f698e04edbc098617371dee4a
+    depends_on:
+      db:
+        condition: service_healthy
+    # backend: solo la base de datos. egress: salida a la API de Shopify.
+    networks: [backend, egress]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  db:
+    image: postgres:17.12-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: galeria
+      POSTGRES_DB: galeria
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U galeria -d galeria"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  backend:
+    internal: true
+  egress: {}
+
+volumes:
+  pgdata:
+
+secrets:
+  postgres_password:
+    file: /etc/newgarden/apps/galeria-de-variantes/postgres_password

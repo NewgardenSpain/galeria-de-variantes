@@ -168,6 +168,7 @@ describe("variant-gallery-adapter", () => {
     expect(s1.hidden).toBe(true);
     expect(s1.classList.contains("is-active")).toBe(false);
     expect(s2.classList.contains("is-active")).toBe(true);
+    expect(s3.hidden).toBe(false);
   });
 
   it("does nothing on load when the variant id input has no value and no variant-change event has fired", async () => {
